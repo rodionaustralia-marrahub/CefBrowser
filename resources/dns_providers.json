@@ -1,0 +1,20 @@
+{
+  "providers": [
+    {"id": "cloudflare", "name": "Cloudflare", "doh_template": "https://cloudflare-dns.com/dns-query", "dot_host": "one.one.one.one",
+     "bootstrap_ips": ["1.1.1.1", "1.0.0.1"], "notes": "Без фильтрации."},
+    {"id": "adguard", "name": "AdGuard DNS", "doh_template": "https://dns.adguard-dns.com/dns-query", "dot_host": "dns.adguard-dns.com",
+     "bootstrap_ips": ["94.140.14.14", "94.140.15.15"], "notes": "Блокирует рекламу и трекеры."},
+    {"id": "adguard-unfiltered", "name": "AdGuard DNS (без фильтрации)", "doh_template": "https://unfiltered.adguard-dns.com/dns-query",
+     "dot_host": "unfiltered.adguard-dns.com", "bootstrap_ips": ["94.140.14.140", "94.140.14.141"], "notes": "Без фильтрации."},
+    {"id": "quad9", "name": "Quad9", "doh_template": "https://dns.quad9.net/dns-query", "dot_host": "dns.quad9.net",
+     "bootstrap_ips": ["9.9.9.9", "149.112.112.112"], "notes": "Блокирует вредоносные домены, DNSSEC."},
+    {"id": "controld", "name": "Control D (free, unfiltered)", "doh_template": "https://freedns.controld.com/p0", "dot_host": "p0.freedns.controld.com",
+     "bootstrap_ips": ["76.76.2.0", "76.76.10.0"], "notes": "Бесплатный профиль p0 без фильтрации."},
+    {"id": "controld-custom", "name": "Control D (свой профиль)", "doh_template": "https://dns.controld.com/{id}", "dot_host": "{id}.dns.controld.com",
+     "needs_config_id": true, "notes": "Нужен идентификатор вашего резолвера Control D."},
+    {"id": "nextdns", "name": "NextDNS", "doh_template": "https://dns.nextdns.io/{id}", "dot_host": "{id}.dns.nextdns.io",
+     "needs_config_id": true, "notes": "Нужен идентификатор конфигурации NextDNS."},
+    {"id": "geohide", "name": "GeoHide DNS", "doh_template": "https://dns.geohide.ru/dns-query", "dot_host": "dns.geohide.ru",
+     "notes": "Российский DNS с подменой адресов для сервисов с гео-ограничениями: это не шифрованный туннель, оператор видит все запросы и сам решает, какие адреса вернуть. Адрес DoH проверен 2026-11-30 живым запросом; DoT-имя не проверялось."}
+  ]
+}

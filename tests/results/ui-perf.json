@@ -1,0 +1,90 @@
+[
+ {
+  "label": "before-old-shell",
+  "template": "(default)",
+  "exe": "C:\\Dev\\CefBrowser\\dist\\CefBrowser-0.1.0-win64\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 268,
+  "workingSetMB": 491,
+  "idleCpuPctOfOneCore": 1.5,
+  "at": "2026-12-01T01:11:21.109Z"
+ },
+ {
+  "label": "before-old-shell",
+  "template": "(default)",
+  "exe": "C:\\Dev\\CefBrowser\\dist\\CefBrowser-0.1.0-win64\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 266,
+  "workingSetMB": 503,
+  "idleCpuPctOfOneCore": 1.7,
+  "at": "2026-12-01T01:12:59.055Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "(default)",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 284,
+  "workingSetMB": 520,
+  "idleCpuPctOfOneCore": 1.4,
+  "at": "2026-12-01T02:33:49.858Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "(default)",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 276,
+  "workingSetMB": 511,
+  "idleCpuPctOfOneCore": 1.7,
+  "at": "2026-12-01T02:35:27.856Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "Classic",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 290,
+  "workingSetMB": 517,
+  "idleCpuPctOfOneCore": 3.6,
+  "at": "2026-12-01T02:37:05.813Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "Network Studio",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 291,
+  "workingSetMB": 517,
+  "idleCpuPctOfOneCore": 1.9,
+  "at": "2026-12-01T02:38:43.869Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "Window Manager",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 289,
+  "workingSetMB": 515,
+  "idleCpuPctOfOneCore": 3.2,
+  "at": "2026-12-01T02:40:21.807Z"
+ },
+ {
+  "label": "after-new-shell",
+  "template": "Immersive",
+  "exe": "C:\\Dev\\CefBrowser\\build\\app\\out\\CefBrowser.exe",
+  "processes": 9,
+  "renderers": 5,
+  "privateMB": 275,
+  "workingSetMB": 523,
+  "idleCpuPctOfOneCore": 2.9,
+  "at": "2026-12-01T02:41:59.749Z"
+ }
+]

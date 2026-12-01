@@ -1,0 +1,13 @@
+/build/
+/dist/
+/third_party/_dl/
+/third_party/cef/
+/third_party/bin/
+*.user
+/tests/tmp/
+/keys/*.priv
+/third_party/cef-symbols/
+/tests/media/
+# Z6 evidence holds this machine's adapters, addresses and traffic log: kept on disk, not published.
+/tests/results/z6/
+/tests/results/z6-run.log

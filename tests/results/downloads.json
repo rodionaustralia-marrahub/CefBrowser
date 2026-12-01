@@ -1,0 +1,27 @@
+{
+ "suite": "downloads",
+ "at": "2026-12-01T02:19:26.692Z",
+ "results": [
+  {
+   "id": "L1",
+   "title": "Загрузка файла в выбранную папку, запись в списке",
+   "status": "PASS",
+   "detail": "C:\\Dev\\CefBrowser\\tests\\tmp\\dl-test\\sample.bin",
+   "ms": 1245
+  },
+  {
+   "id": "L2",
+   "title": "Повторная загрузка не перезаписывает файл",
+   "status": "PASS",
+   "detail": "sample (2).bin, sample.bin",
+   "ms": 618
+  },
+  {
+   "id": "L3",
+   "title": "Отмена активной загрузки",
+   "status": "PASS",
+   "detail": "",
+   "ms": 31
+  }
+ ]
+}

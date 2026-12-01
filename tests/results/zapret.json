@@ -1,0 +1,41 @@
+{
+ "suite": "zapret",
+ "at": "2026-12-01T02:23:33.659Z",
+ "results": [
+  {
+   "id": "Z1",
+   "title": "Библиотека пресетов Flowseal загружена и проходит валидатор",
+   "status": "PASS",
+   "detail": "{\"пресетов\":26}",
+   "ms": 50
+  },
+  {
+   "id": "Z2",
+   "title": "Валидатор отклоняет неизвестные и опасные аргументы",
+   "status": "PASS",
+   "detail": "[\"Unknown winws2 option\",\"Invalid port list or range\",\"Option is outside packet strategy scope\",\"No WinDivert capture filter\"]",
+   "ms": 4
+  },
+  {
+   "id": "Z3",
+   "title": "Редактор: сохранение, экспорт, импорт, удаление своей стратегии",
+   "status": "PASS",
+   "detail": "{\"сохранено\":1,\"импортировано\":1,\"отклонено\":\"Error: стратегия не прошла проверку: Option is outside packet strategy scope\\n    at onFailure (rb://app/rb.js:19:52)\"}",
+   "ms": 23
+  },
+  {
+   "id": "Z4",
+   "title": "winws2 --dry-run принимает каждый пресет (драйвер не загружается)",
+   "status": "PASS",
+   "detail": "{\"пресетов_принято\":26}",
+   "ms": 686
+  },
+  {
+   "id": "Z5",
+   "title": "Без привилегированного помощника DPI-режим не включается и режим остаётся Direct",
+   "status": "PASS",
+   "detail": "Error: помощник запущен без прав администратора: WinDivert недоступен\n    at onFailure (rb://app/rb.js:19:52)",
+   "ms": 147
+  }
+ ]
+}

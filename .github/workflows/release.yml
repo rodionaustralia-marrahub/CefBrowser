@@ -1,0 +1,88 @@
+# Builds the portable Windows x64 package from pinned inputs and, on a v* tag, publishes it as a release.
+# Signing: the update manifest is signed with the owner's ECDSA P-256 release key (secret UPDATE_SIGNING_KEY,
+# public half in keys/update_release.pub); GitHub build provenance is attested for both archives.
+# The executables are NOT Authenticode-signed: there is no code-signing certificate.
+name: release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Version
+        run: |
+          $v = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'set\(RB_VERSION "([^"]+)"\)').Groups[1].Value
+          if (-not $v) { throw 'RB_VERSION not found' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") { throw "tag $env:GITHUB_REF_NAME does not match RB_VERSION $v" }
+          "RB_VERSION=$v" >> $env:GITHUB_ENV
+      - name: Fetch pinned dependencies
+        run: tools\fetch-deps.ps1
+      - name: Build
+        run: tools\build.ps1 -Release
+      - name: Unit tests
+        run: build\app\rb_tests.exe
+      - name: Field tester
+        run: tools\build-tester.ps1
+      - name: Package
+        run: |
+          tools\package.ps1 -Version $env:RB_VERSION -Release
+          # Update package: the same files at the archive root, the layout the updater unpacks over the install.
+          $name = "CefBrowser-$env:RB_VERSION-win64"
+          & "$env:SystemRoot\System32\tar.exe" -a -cf "dist\CefBrowser-$env:RB_VERSION-update.zip" -C "dist\$name" .
+          if ($LASTEXITCODE) { throw 'update package failed' }
+      - name: Sign update manifest
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if (-not $env:UPDATE_SIGNING_KEY) { throw 'secret UPDATE_SIGNING_KEY is not set' }
+          $zip = Get-Item "dist\CefBrowser-$env:RB_VERSION-update.zip"
+          [ordered]@{ product = 'CefBrowser'; version = $env:RB_VERSION; channel = 'stable'
+            url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:RB_VERSION/$($zip.Name)"
+            size = $zip.Length; sha256 = (Get-FileHash $zip).Hash.ToLower(); notes = "CefBrowser $env:RB_VERSION"
+            published = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() } | ConvertTo-Json -Compress | Set-Content dist\manifest.json -Encoding ascii
+          $key = Join-Path $env:RUNNER_TEMP 'update.priv'
+          [IO.File]::WriteAllText($key, $env:UPDATE_SIGNING_KEY)
+          try {
+            build\app\rb_sign.exe sign $key dist\manifest.json dist\update.json
+            if ($LASTEXITCODE) { throw 'signing failed' }
+          } finally { Remove-Item $key -Force }
+          # Must verify against the public key in the repository, the one compiled into this build.
+          build\app\rb_sign.exe verify keys\update_release.pub dist\update.json
+          if ($LASTEXITCODE) { throw 'signature does not verify against keys\update_release.pub' }
+          "$((Get-FileHash $zip).Hash.ToLower())  $($zip.Name)", "$((Get-FileHash dist\update.json).Hash.ToLower())  update.json" | Add-Content dist\SHA256SUMS.txt -Encoding ascii
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-path: |
+            dist/CefBrowser-${{ env.RB_VERSION }}-win64.zip
+            dist/CefBrowser-${{ env.RB_VERSION }}-update.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: CefBrowser-${{ env.RB_VERSION }}
+          path: |
+            dist/*.zip
+            dist/update.json
+            dist/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 7
+      - name: Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Portable Windows x64 build. Unzip CefBrowser-$env:RB_VERSION-win64.zip and run CefBrowser.exe.`n`nThe executables are not Authenticode-signed (SmartScreen will warn). Verify the download with SHA256SUMS.txt or ``gh attestation verify <file> --repo $env:GITHUB_REPOSITORY``. update.json is the update manifest signed with the release key (keys/update_release.pub)."
+          gh release create $env:GITHUB_REF_NAME "dist\CefBrowser-$env:RB_VERSION-win64.zip" "dist\CefBrowser-$env:RB_VERSION-update.zip" dist\update.json dist\SHA256SUMS.txt --title "CefBrowser $env:RB_VERSION" --notes $notes --verify-tag
+          if ($LASTEXITCODE) { throw 'release failed' }

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>CefBrowser</title>
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body class="shell">
+<div id="shell">
+  <div class="zone" data-zone="top"></div>
+  <div id="attention">
+    <div id="origin" hidden></div>
+    <div id="prompt" hidden></div>
+    <div id="find" hidden></div>
+  </div>
+  <div id="middle">
+    <div class="zone" data-zone="left"></div>
+    <div id="viewport">
+      <main id="customize" hidden></main>
+    </div>
+    <div class="zone" data-zone="right"></div>
+  </div>
+  <div class="zone" data-zone="bottom"></div>
+  <div id="rb-toasts" role="status"></div>
+</div>
+<div id="panes"></div>
+<dialog id="shell-dialog"></dialog>
+<script src="rb.js"></script>
+<script src="shell/theme.js"></script>
+<script src="shell/registry.js"></script>
+<script src="shell/layout.js"></script>
+<script src="shell/tabs.js"></script>
+<script src="shell/wm.js"></script>
+<script src="shell/templates.js"></script>
+<script src="shell/hotkeys.js"></script>
+<script src="shell/customize.js"></script>
+<script src="shell/main.js"></script>
+</body>
+</html>

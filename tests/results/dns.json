@@ -1,0 +1,41 @@
+{
+ "suite": "dns",
+ "at": "2026-12-01T02:18:23.265Z",
+ "results": [
+  {
+   "id": "D1",
+   "title": "Список провайдеров и замер DoH",
+   "status": "PASS",
+   "detail": "controld:59мс cloudflare:61мс adguard:288мс adguard-unfiltered:290мс geohide:816мс quad9:нет",
+   "ms": 3086
+  },
+  {
+   "id": "D2",
+   "title": "DoH включён (secure): страницы открываются, шаблон применён",
+   "status": "PASS",
+   "detail": "Control D (free, unfiltered) (авто) https://freedns.controld.com/p0",
+   "ms": 1064
+  },
+  {
+   "id": "D3",
+   "title": "Недоступный DoH не подменяется системным DNS (нет скрытого отката)",
+   "status": "PASS",
+   "detail": "wikipedia.org не открылась при недоступном DoH — системный DNS не использован",
+   "ms": 1744
+  },
+  {
+   "id": "D4",
+   "title": "Возврат к системному DNS",
+   "status": "PASS",
+   "detail": "",
+   "ms": 1101
+  },
+  {
+   "id": "D5",
+   "title": "DoT: применяется только как проверка доступности (ограничение Chromium)",
+   "status": "PASS",
+   "detail": "one.one.one.one:853 доступен, 29 мс",
+   "ms": 31
+  }
+ ]
+}

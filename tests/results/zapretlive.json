@@ -1,0 +1,20 @@
+{
+ "suite": "zapretlive",
+ "at": "2026-12-01T00:53:25.322Z",
+ "results": [
+  {
+   "id": "Z6",
+   "title": "Живой запуск winws2 + WinDivert на реальном трафике, автооценка, откат, аварийная остановка",
+   "status": "FAIL",
+   "detail": "оценка не выбрала рабочую стратегию: {\"after\":[{\"ms\":7.6935,\"ok\":true,\"target\":\"https://www.youtube.com/generate_204\"},{\"ms\":20.4882,\"ok\":true,\"target\":\"https://discord.com/api/v9/gateway\"},{\"ms\":355.2632,\"ok\":false,\"target\":\"https://rutracker.org/\"}],\"applied\":\"user-1796086307022\",\"baseline\":[{\"ms\":118.3253,\"ok\":true,\"target\":\"https://www.youtube.com/generate_204\"},{\"ms\":292.9926,\"ok\":true,\"target\":\"https://discord.com/api/v9/gateway\"},{\"ms\":355.3772,\"ok\":false,\"target\":\"https://rutracker.org/\"}],\"baselineScore\":66.11488596768007,\"best\":\"user-1796086307022\",\"bestScore\":66.20724232218338,\"done\":true,\"error\":\"\",\"results\":[{\"id\":\"user-1796086307022\",\"name\":\"Z6 вредная (drop)\",\"samples\":[{\"ms\":8.9293,\"ok\":true,\"target\":\"https://www.youtube.com/generate_204\"},{\"ms\":20.2839,\"ok\":true,\"target\":\"https://discord.com/api/v9/gateway\"},{\"ms\":0,\"ok\":false,\"target\":\"https://rutracker.org/\"}],\"score\":66.20724232218338}],\"timeLimit\":false}",
+   "ms": 105318
+  },
+  {
+   "id": "Z7",
+   "title": "Обход настоящей блокировки DPI (сайт недоступен напрямую и доступен со стратегией)",
+   "status": "BLOCKED",
+   "detail": "в этой сети нечего обходить: напрямую доступны 3 из 3 целей, и ни одна недоступная не открылась со стратегией. Нужна сеть с DPI-блокировкой.",
+   "ms": 0
+  }
+ ]
+}

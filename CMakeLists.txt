@@ -1,0 +1,77 @@
+cmake_minimum_required(VERSION 3.21)
+project(CefBrowser LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Static CRT everywhere: required by the CEF sandbox build (/MT).
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
+add_compile_options(/utf-8 /W3 /EHsc)
+
+set(RB_VERSION "0.2.0")
+
+# --- third party: SQLite amalgamation (public domain), nlohmann/json (MIT, header only)
+add_library(sqlite3 STATIC third_party/sqlite/sqlite3.c)
+target_include_directories(sqlite3 PUBLIC third_party/sqlite)
+target_compile_definitions(sqlite3 PRIVATE SQLITE_THREADSAFE=1 SQLITE_OMIT_LOAD_EXTENSION SQLITE_DEFAULT_WAL_SYNCHRONOUS=1)
+
+# --- rb_core: all logic that does not need CEF (unit-testable)
+file(GLOB_RECURSE RB_CORE_SRCS CONFIGURE_DEPENDS src/core/*.cc src/core/*.h)
+# Optional: -DRB_AREAS="cache;media" builds only src/core/common plus those areas and only
+# tests/unit/<area>_*.cc, so parallel work on other areas cannot break this build.
+set(RB_AREAS "" CACHE STRING "Limit rb_core/rb_tests to these src/core subdirectories")
+if(RB_AREAS)
+  set(_keep "")
+  foreach(f ${RB_CORE_SRCS})
+    foreach(a common ${RB_AREAS})
+      if(f MATCHES "/src/core/${a}/")
+        list(APPEND _keep ${f})
+      endif()
+    endforeach()
+  endforeach()
+  set(RB_CORE_SRCS ${_keep})
+endif()
+add_library(rb_core STATIC ${RB_CORE_SRCS})
+target_include_directories(rb_core PUBLIC src/core third_party/json)
+target_link_libraries(rb_core PUBLIC sqlite3 bcrypt crypt32 winhttp iphlpapi ws2_32 psapi pdh shlwapi)
+target_compile_definitions(rb_core PUBLIC RB_VERSION="${RB_VERSION}")
+
+# --- unit tests (no CEF)
+file(GLOB RB_TEST_SRCS CONFIGURE_DEPENDS tests/unit/*.cc)
+if(RB_AREAS)
+  set(_keep ${CMAKE_SOURCE_DIR}/tests/unit/main.cc)
+  foreach(f ${RB_TEST_SRCS})
+    foreach(a ${RB_AREAS})
+      if(f MATCHES "/tests/unit/${a}_")
+        list(APPEND _keep ${f})
+      endif()
+    endforeach()
+  endforeach()
+  set(RB_TEST_SRCS ${_keep})
+endif()
+add_executable(rb_tests ${RB_TEST_SRCS})
+target_link_libraries(rb_tests PRIVATE rb_core)
+
+# --- dev tool: update manifest signer / key generator
+if(EXISTS ${CMAKE_SOURCE_DIR}/tools/rb_sign/main.cc)
+  add_executable(rb_sign tools/rb_sign/main.cc)
+  target_link_libraries(rb_sign PRIVATE rb_core)
+endif()
+
+# --- privileged network helper (winws2 supervisor), isolated from the browser
+if(EXISTS ${CMAKE_SOURCE_DIR}/src/svc/main.cc)
+  add_executable(rb_netsvc src/svc/main.cc)
+  target_link_libraries(rb_netsvc PRIVATE rb_core shell32)
+  # no console window
+  target_link_options(rb_netsvc PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:wmainCRTStartup)
+endif()
+
+# --- the browser itself (needs the CEF binary distribution)
+option(RB_BUILD_APP "Build the CEF browser application" ON)
+if(RB_BUILD_APP AND EXISTS ${CMAKE_SOURCE_DIR}/src/app/CMakeLists.txt)
+  set(CEF_ROOT "${CMAKE_SOURCE_DIR}/third_party/cef")
+  list(APPEND CMAKE_MODULE_PATH "${CEF_ROOT}/cmake")
+  find_package(CEF REQUIRED)
+  add_subdirectory(${CEF_LIBCEF_DLL_WRAPPER_PATH} libcef_dll_wrapper)
+  add_subdirectory(src/app)
+endif()

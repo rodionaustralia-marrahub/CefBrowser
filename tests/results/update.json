@@ -1,0 +1,48 @@
+{
+ "suite": "update",
+ "at": "2026-12-01T02:48:12.984Z",
+ "results": [
+  {
+   "id": "U1",
+   "title": "Без адреса манифеста браузер никуда не обращается",
+   "status": "PASS",
+   "detail": "",
+   "ms": 432
+  },
+  {
+   "id": "U2",
+   "title": "Изменённый манифест и подпись чужим ключом отклоняются",
+   "status": "PASS",
+   "detail": "tampered.json: Error: манифест отклонён: Invalid manifest signature\n    at onFailure (rb://app/rb.js:19:52) | wrongkey.json: Error: манифест отклонён: Invalid manifest signature\n    at onFailure (rb://app/rb.js:19:52)",
+   "ms": 48
+  },
+  {
+   "id": "U3",
+   "title": "Понижение версии не предлагается",
+   "status": "PASS",
+   "detail": "Error: манифест отклонён: Update is a downgrade\n    at onFailure (rb://app/rb.js:19:52)",
+   "ms": 7
+  },
+  {
+   "id": "U4",
+   "title": "Корректный манифест: пакет скачан, SHA-256 проверен, обновление подготовлено",
+   "status": "PASS",
+   "detail": "",
+   "ms": 14
+  },
+  {
+   "id": "U5",
+   "title": "Подменённый пакет (другой SHA-256) не устанавливается",
+   "status": "PASS",
+   "detail": "пакет отброшен при запуске",
+   "ms": 61478
+  },
+  {
+   "id": "U6",
+   "title": "Обновление применяется при следующем запуске",
+   "status": "PASS",
+   "detail": "файл из пакета установлен, очередь очищена",
+   "ms": 61670
+  }
+ ]
+}
