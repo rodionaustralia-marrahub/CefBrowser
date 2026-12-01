@@ -13,7 +13,7 @@ permissions:
   attestations: write
 jobs:
   build:
-    runs-on: windows-2022
+    runs-on: windows-2025 # its bsdtar reads bzip2 (CEF archive); the one on windows-2022 does not and hangs
     timeout-minutes: 90
     defaults:
       run:

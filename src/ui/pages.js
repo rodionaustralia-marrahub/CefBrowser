@@ -173,11 +173,26 @@
   const ENUMS = { system: 'как в системе', light: 'светлая', dark: 'тёмная', horizontal: 'сверху', vertical: 'сбоку', economy: 'экономный', balanced: 'сбалансированный',
     extended: 'расширенный', full: 'всё видео', adaptive: 'адаптивный', direct: 'напрямую', proxy: 'прокси', dpi: 'обход DPI', doh: 'DoH' };
   const READONLY = { 'net.mode': 1, 'net.active_profile': 1, 'net.active_strategy': 1 };
-  function settingRow(path, item) {
+  // Theme and accent are rendered from the layout config (shell/theme.js) by the shell and every page,
+  // so these two rows edit it: saving emits ui.config and everything repaints without a reload.
+  const LAYOUT = { 'ui.theme': 'mode', 'ui.accent': 'accent' };
+  function settingRow(path, item, ui) {
     const m = item.metadata;
-    const set = function (value) { call('settings.set', { path: path, value: value }).then(function () { rb.toast('Сохранено', 'ok'); }).catch(fail); };
+    const key = ui.config?.theme && LAYOUT[path];
+    if (key && (key === 'mode' || /^#[\da-f]{6}$/i.test(ui.config.theme[key]))) item = Object.assign({}, item, { value: ui.config.theme[key] });
+    const set = function (value) {
+      if (key) ui.config.theme[key] = value;
+      (key ? call('ui.config.set', { config: ui.config }) : Promise.resolve())
+        .then(function () { return call('settings.set', { path: path, value: value }); })
+        .then(function () { rb.toast('Сохранено', 'ok'); }).catch(fail);
+    };
     let input;
-    if (READONLY[path]) input = el('span', { class: 'sub', text: ENUMS[item.value] || item.value || '—' });
+    if (path === 'ui.accent') {
+      input = el('input', { type: 'color', 'aria-label': LABELS[path] }); input.value = item.value;
+      // Live preview on this page while the palette is open; saved when it closes.
+      input.oninput = function () { if (key) window.rbShell?.theme?.apply(Object.assign({}, ui.config.theme, { accent: input.value })); };
+      input.onchange = function () { set(input.value); };
+    } else if (READONLY[path]) input = el('span', { class: 'sub', text: ENUMS[item.value] || item.value || '—' });
     else if (m.type === 'bool') { input = el('input', { type: 'checkbox' }); input.checked = !!item.value; input.onchange = function () { set(input.checked); }; }
     else if (m.type === 'enum') {
       input = el('select', null, m.enum.map(function (o) { return el('option', { value: o, text: ENUMS[o] || o }); }));
@@ -190,12 +205,14 @@
   }
   pages.settings = async function () {
     const s = await call('settings.dump');
+    const ui = { config: (await call('ui.config.get').catch(function () { return {}; })).config };
+    rb.on('ui.config', function (r) { ui.config = r.config; });
     app().append(header('Настройки', 'Одна система настроек для всех модулей: файл settings.json в папке профиля.'));
     const groups = {};
     Object.keys(s).forEach(function (p) { const g = p.split('.')[0]; (groups[g] = groups[g] || []).push(p); });
     Object.keys(GROUPS).forEach(function (g) {
       if (!groups[g]) return;
-      app().append(el('h2', { text: GROUPS[g] }), el('div', { class: 'card' }, [el('table', null, [el('tbody', null, groups[g].map(function (p) { return settingRow(p, s[p]); }))])]));
+      app().append(el('h2', { text: GROUPS[g] }), el('div', { class: 'card' }, [el('table', null, [el('tbody', null, groups[g].map(function (p) { return settingRow(p, s[p], ui); }))])]));
     });
     app().append(el('p', { class: 'sub', text: 'Режим буферизации меняет лимиты MSE Chromium и поэтому вступает в силу после перезапуска браузера; предзагрузка и размеры кэша применяются сразу.' }));
 

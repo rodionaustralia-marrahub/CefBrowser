@@ -193,7 +193,37 @@ await s.test('UI5', 'Темы: светлая, тёмная, системная,
   return { ...out, отклонена_нечитаемая_тема: rb.issues[0] };
 });
 
-await s.test('UI6', 'Шесть встроенных шаблонов — конфигурации одного движка; применяются на лету', async () => {
+await s.test('UI5b', 'about:settings: «Тема» и «Акцентный цвет» (палитра) перекрашивают оболочку и страницу сразу, без перезагрузки', async () => {
+  const base = await cfg();
+  const id = await b.open('about:settings');
+  const sess = await b.page('settings.html', 20000);
+  const row = (p) => `[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('${p}')).querySelector('input,select')`;
+  await waitFor(() => b.evalIn(sess, `!!document.querySelector('tr') && !!${row('ui.accent')}`), 10000, 200, 'settings rows');
+  await b.evalIn(sess, 'window.__same = 1');
+  const fire = async (p, v, ev) => { await b.evalIn(sess, `(()=>{const e=${row(p)}; e.value=${JSON.stringify(v)}; e.dispatchEvent(new Event('${ev}'));})()`); await sleep(500); };
+  const look = (session) => b.evalIn(session, `({theme: document.documentElement.dataset.theme, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()})`);
+  assert(await b.evalIn(sess, `${row('ui.accent')}.type`) === 'color', 'accent is not a colour picker');
+  const out = {};
+  for (const mode of ['dark', 'light']) {
+    await fire('ui.theme', mode, 'change');
+    const page = await look(sess), shell = await look(b.shellSession);
+    assert(page.theme === mode && shell.theme === mode, `theme ${mode}: page ${page.theme}, shell ${shell.theme}`);
+    assert((await cfg()).theme.mode === mode, 'layout config not updated');
+    out[mode] = 'страница и оболочка';
+  }
+  await fire('ui.accent', '#12ab34', 'input');
+  assert((await look(sess)).accent === '#12ab34', 'no live preview while the palette is open');
+  assert((await cfg()).theme.accent !== '#12ab34', 'preview was saved before the palette closed');
+  await fire('ui.accent', '#12ab34', 'change');
+  const shell = await look(b.shellSession);
+  assert(shell.accent === '#12ab34', 'shell accent ' + shell.accent);
+  assert(await b.evalIn(sess, 'window.__same') === 1, 'the settings page was reloaded');
+  await b.ipc('tabs.close', { id });
+  await setCfg(base);
+  return { ...out, акцент: shell.accent };
+});
+
+await s.test('UI6','Шесть встроенных шаблонов — конфигурации одного движка; применяются на лету', async () => {
   const names = info.templates.map((t) => t.name), out = {};
   for (const want of ['Minimal', 'Classic', 'Vertical', 'Network Studio', 'Window Manager', 'Immersive']) assert(names.includes(want), 'no template ' + want);
   for (const t of info.templates) {
