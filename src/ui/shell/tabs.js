@@ -15,6 +15,9 @@
   }
 
   function title(t) { return t.title || t.url || 'Новая вкладка'; }
+  // State names the memory policy reports as the reason; its longer explanations are already in Russian.
+  const REASONS = { Active: 'активная', Background: 'в фоне', Frozen: 'заморожена', Discarded: 'выгружена из памяти', Protected: 'защищена от выгрузки',
+    Media: 'воспроизводит медиа', 'restored lazily': 'восстановлена, загрузится при открытии' };
 
   function favicon(t) {
     const fav = el('span', { class: 'fav', 'aria-hidden': 'true' });
@@ -74,7 +77,7 @@
     if (options.labels === false) cls.push('no-labels');
     const node = el('div', {
       class: cls.join(' '), role: 'tab', tabindex: 0, 'aria-selected': String(active), 'aria-label': title(t),
-      title: title(t) + (sl ? ' — ' + sl[0] : '') + (t.reason ? '\n' + t.reason : ''), dataset: { id: t.id },
+      title: title(t) + (sl ? ' — ' + sl[0] : '') + (t.reason ? '\n' + (REASONS[t.reason] || t.reason) : ''), dataset: { id: t.id },
     });
     const detail = [
       sl ? sl[0] : active ? 'активная' : 'фоновая',

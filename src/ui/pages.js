@@ -11,6 +11,16 @@
   const debounce = function (fn, ms) { let t; return function () { clearTimeout(t); const a = arguments; t = setTimeout(function () { fn.apply(null, a); }, ms); }; };
   const tag = function (text, cls) { return el('span', { class: 'tag ' + (cls || ''), text: text }); };
   const pages = {};
+  // The DOM prints a null argument as the text "null"; conditional rows pass null to mean "nothing here".
+  ['append', 'replaceChildren'].forEach(function (m) {
+    const native = Element.prototype[m];
+    Element.prototype[m] = function () { return native.apply(this, [].filter.call(arguments, function (n) { return n != null; })); };
+  });
+  // Irreversible actions ask first: there is no undo for them.
+  const sure = function (question, fn) { return function () { if (confirm(question)) fn(); }; };
+  const NET_STATUS = { up: 'работает', direct: 'без посредников', starting: 'запускается', degraded: 'с перебоями', down: 'не работает', error: 'ошибка' };
+  const PRESSURE = { normal: 'памяти хватает', low: 'мало памяти', critical: 'памяти критически мало' };
+  const span = function (sec) { return sec >= 60 ? Math.round(sec / 6) / 10 + ' мин' : sec + ' с'; };
 
   // ------------------------------------------------------------------ home
   pages.home = async function () {
@@ -39,8 +49,8 @@
     };
     Promise.all([call('net.state'), call('mem.snapshot'), call('cache.stats').catch(function () { return null; })]).then(function (r) {
       const names = { direct: 'Напрямую', proxy: 'Прокси', dpi: 'Обход DPI' };
-      status.append(card('Сеть', names[r[0].mode], r[0].status + ' · DNS: ' + r[0].dns.label, 'about:proxyhead'),
-        card('Память браузера', rb.bytes(r[1].totals.privateBytes), 'процессов: ' + r[1].totals.processes + ' · давление: ' + r[1].pressure, 'about:resources'),
+      status.append(card('Сеть', names[r[0].mode], (r[0].mode === 'direct' ? '' : (NET_STATUS[r[0].status] || r[0].status) + ' · ') + 'DNS: ' + r[0].dns.label, 'about:proxyhead'),
+        card('Память браузера', rb.bytes(r[1].totals.privateBytes), 'процессов: ' + r[1].totals.processes + ' · ' + (PRESSURE[r[1].pressure] || r[1].pressure), 'about:resources'),
         card('Кэш медиа и файлов', r[2] ? rb.bytes(r[2].diskBytes) : '—', r[2] ? 'записей: ' + r[2].entries + ' · попаданий: ' + r[2].hits : 'выключен', 'about:mediagallery'));
     }).catch(fail);
   };
@@ -63,7 +73,10 @@
       }).catch(fail);
     };
     search.addEventListener('input', debounce(load, 200));
-    const clear = function (sec) { return function () { call('history.clear', { since: sec ? Math.floor(Date.now() / 1000) - sec : 0 }).then(load); }; };
+    const clear = function (sec) {
+      return sure(sec ? 'Удалить историю за последний час? Вернуть её будет нельзя.' : 'Удалить всю историю? Вернуть её будет нельзя.',
+        function () { call('history.clear', { since: sec ? Math.floor(Date.now() / 1000) - sec : 0 }).then(load); });
+    };
     app().append(header('История', 'Хранится только на этом компьютере. Приватные вкладки сюда не попадают.',
       el('div', { class: 'row' }, [search, el('button', { text: 'Очистить за час', onclick: clear(3600) }), el('button', { class: 'danger', text: 'Очистить всю', onclick: clear(0) })])),
       el('div', { class: 'card' }, [el('table', null, [el('thead', null, [el('tr', null, [el('th', { text: 'Когда' }), el('th', { text: 'Страница' }), el('th', { class: 'num', text: 'Визитов' }), el('th')])]), body])]));
@@ -95,7 +108,7 @@
                 if (u == null) return;
                 call('bookmarks.update', { id: b.id, title: t, url: u }).then(load).catch(fail);
               } }),
-              el('button', { class: 'ghost danger', text: 'Удалить', onclick: function () { call('bookmarks.remove', { id: b.id }).then(load); } })])]);
+              el('button', { class: 'ghost danger', text: 'Удалить', onclick: sure('Удалить «' + (b.title || b.url || 'папку') + '»? Папка удаляется вместе с содержимым.', function () { call('bookmarks.remove', { id: b.id }).then(load); }) })])]);
         }));
         if (!r.items.length) body.append(el('tr', null, [el('td', { class: 'empty', colspan: 2, text: 'В этой папке пусто. Ctrl+D добавляет текущую страницу.' })]));
       }).catch(fail);
@@ -158,8 +171,8 @@
   // ------------------------------------------------------------------ settings
   const LABELS = {
     'ui.theme': 'Тема', 'ui.accent': 'Акцентный цвет', 'ui.tab_layout': 'Расположение вкладок', 'ui.restore_session': 'Восстанавливать сессию',
-    'ui.homepage': 'Домашняя страница', 'ui.search_template': 'Поиск (шаблон с %s)',
-    'mem.enabled': 'Менеджер памяти включён', 'mem.freeze_after_sec': 'Замораживать фоновую вкладку через, с', 'mem.discard_after_sec': 'Выгружать через, с',
+    'ui.homepage': 'Домашняя страница', 'ui.search_template': 'Поисковая система (адрес; %s — место запроса)',
+    'mem.enabled': 'Менеджер памяти включён', 'mem.freeze_after_sec': 'Замораживать фоновую вкладку через, мин', 'mem.discard_after_sec': 'Выгружать через, мин',
     'mem.max_loaded_tabs': 'Максимум вкладок в памяти (0 — без лимита)', 'mem.freeze_enabled': 'Разрешить заморозку', 'mem.discard_enabled': 'Разрешить выгрузку',
     'cache.enabled': 'Единый кэш включён', 'cache.max_disk_mb': 'Лимит кэша на диске, МБ', 'cache.max_entry_mb': 'Максимальный размер записи, МБ', 'cache.l1_mb': 'Кэш в ОЗУ (L1), МБ',
     'media.buffer_mode': 'Режим буферизации', 'media.prefetch': 'Предзагрузка видео',
@@ -176,6 +189,7 @@
   // Theme and accent are rendered from the layout config (shell/theme.js) by the shell and every page,
   // so these two rows edit it: saving emits ui.config and everything repaints without a reload.
   const LAYOUT = { 'ui.theme': 'mode', 'ui.accent': 'accent' };
+  const MINUTES = { 'mem.freeze_after_sec': 1, 'mem.discard_after_sec': 1 };
   function settingRow(path, item, ui) {
     const m = item.metadata;
     const key = ui.config?.theme && LAYOUT[path];
@@ -198,10 +212,13 @@
       input = el('select', null, m.enum.map(function (o) { return el('option', { value: o, text: ENUMS[o] || o }); }));
       input.value = item.value; input.onchange = function () { set(input.value); };
     } else if (m.type === 'int') {
-      input = el('input', { type: 'number', min: m.min, max: m.max, style: 'width:130px' }); input.value = item.value;
-      input.onchange = function () { set(Number(input.value)); };
+      const k = MINUTES[path] ? 60 : 1;  // stored in seconds, shown in minutes
+      input = el('input', { type: 'number', min: m.min / k, max: m.max / k, step: k > 1 ? 'any' : 1, style: 'width:130px' }); input.value = item.value / k;
+      input.onchange = function () { set(Math.round(Number(input.value) * k)); };
     } else { input = el('input', { type: 'text', style: 'width:380px' }); input.value = item.value || ''; input.onchange = function () { set(input.value); }; }
-    return el('tr', null, [el('td', null, [el('div', { text: LABELS[path] || m.description }), el('div', { class: 'sub mono', text: path })]), el('td', { style: 'text-align:right' }, [input])]);
+    input.setAttribute?.('aria-label', LABELS[path] || m.description);
+    // The settings.json key is for people editing the file by hand: a tooltip, not a second line under every label.
+    return el('tr', { dataset: { path: path }, title: path }, [el('td', null, [el('div', { text: LABELS[path] || m.description })]), el('td', { style: 'text-align:right' }, [input])]);
   }
   pages.settings = async function () {
     const s = await call('settings.dump');
@@ -256,9 +273,9 @@
       call('mem.snapshot').then(function (r) {
         const s = r.system, pn = { normal: 'нормальное', low: 'мало памяти', critical: 'критическое' };
         sys.replaceChildren(
-          stat('Память браузера', rb.bytes(r.totals.privateBytes), 'private bytes, процессов: ' + r.totals.processes),
+          stat('Память браузера', rb.bytes(r.totals.privateBytes), 'занято всеми процессами: ' + r.totals.processes),
           stat('Свободно ОЗУ', rb.bytes(s.availPhys), 'из ' + rb.bytes(s.totalPhys) + ' · загрузка ' + s.memoryLoad + '%'),
-          stat('Свободный commit', rb.bytes(s.commitFree), 'лимит ' + rb.bytes(s.commitLimit)),
+          stat('Свободно с файлом подкачки', rb.bytes(s.commitFree), 'из ' + rb.bytes(s.commitLimit)),
           stat('Давление', pn[r.pressure], 'заморозок: ' + r.totals.freezes + ' · выгрузок: ' + r.totals.discards));
         tabsBody.replaceChildren.apply(tabsBody, r.tabs.map(function (t) {
           const st = STATE[t.state] || [t.state, ''];
@@ -283,8 +300,8 @@
             el('td', { class: 'num', text: rb.bytes(p.workingSet) }), el('td', { class: 'num', text: p.cpu.toFixed(1) + '%' }), el('td', { class: 'num', text: p.gpuBytes > 0 ? rb.bytes(p.gpuBytes) : '—' })]);
         }));
         cfg.replaceChildren(tag(r.config.enabled ? 'менеджер включён' : 'менеджер выключен', r.config.enabled ? 'ok' : 'bad'),
-          tag('заморозка через ' + r.config.freezeAfter + ' с'), tag('выгрузка через ' + r.config.discardAfter + ' с'),
-          tag('порог «мало»: ОЗУ < ' + rb.bytes(r.config.lowAvailPhys) + ' или commit < ' + rb.bytes(r.config.lowCommitFree)),
+          tag('заморозка через ' + span(r.config.freezeAfter)), tag('выгрузка через ' + span(r.config.discardAfter)),
+          tag('«мало памяти» — когда свободно меньше ' + rb.bytes(r.config.lowAvailPhys) + ' ОЗУ или ' + rb.bytes(r.config.lowCommitFree) + ' с файлом подкачки'),
           el('a', { href: '#', text: 'изменить в настройках', onclick: function (e) { e.preventDefault(); go('about:settings'); } }));
       }).catch(fail);
       call('media.status').then(function (m) {
@@ -418,7 +435,7 @@
         el('button', { text: 'Снять выбор', onclick: function () { selected.clear(); render(); info(); } }),
         el('button', { class: 'primary', text: 'Переместить в папку…', onclick: move }),
         el('button', { text: 'Закрепить', onclick: bulk('cache.pin', { pinned: true }) }), el('button', { text: 'Открепить', onclick: bulk('cache.pin', { pinned: false }) }),
-        el('button', { class: 'danger', text: 'Удалить', onclick: function () { if (need()) call('cache.remove', { ids: ids() }).then(function () { selected.clear(); load(); }).catch(fail); } }),
+        el('button', { class: 'danger', text: 'Удалить', onclick: function () { if (need() && confirm('Удалить выбранное из кэша (' + ids().length + ')?')) call('cache.remove', { ids: ids() }).then(function () { selected.clear(); load(); }).catch(fail); } }),
         el('button', { class: 'danger', text: 'Очистить незакреплённое', onclick: function () { if (confirm('Удалить из кэша всё, кроме закреплённого?')) call('cache.clear', { scope: 'unpinned' }).then(load).catch(fail); } })]),
       grid);
     rb.on('cache', debounce(load, 400));
@@ -436,7 +453,7 @@
       const seg = el('div', { class: 'seg' }, ['direct', 'proxy', 'dpi'].map(function (m) {
         return el('button', { class: st.mode === m ? 'on' : '', text: NAMES[m], onclick: function () { if (st.mode !== m) setMode(m); } });
       }));
-      modeBox.replaceChildren(el('div', { class: 'row' }, [seg, tag(st.status, SCLS[st.status] || ''), st.message ? el('span', { class: 'sub', text: st.message }) : null]),
+      modeBox.replaceChildren(el('div', { class: 'row' }, [seg, tag(NET_STATUS[st.status] || st.status, SCLS[st.status] || ''), st.message ? el('span', { class: 'sub', text: st.message }) : null]),
         el('div', { class: 'note', text: st.notes[st.mode === 'direct' ? 'vpn' : st.mode] }),
         st.mode === 'proxy' ? el('p', { class: 'sub', text: 'Локальный SOCKS5 127.0.0.1:' + st.socksPort + ' · xray ' + (st.xrayRunning ? 'работает' : 'не работает') + '. Если прокси упал, соединения блокируются: перехода на прямое подключение нет.' }) : null,
         el('p', { class: 'sub', text: 'Одновременно активен только один режим. Канал сейчас: ' + Math.round(st.quality.throughputKbps) + ' кбит/с, RTT ' + Math.round(st.quality.rttMs) + ' мс, потери ' + st.quality.lossPct.toFixed(1) + '% — эти метрики получает медиа-движок.' }));
@@ -455,7 +472,7 @@
               el('button', { class: active ? 'primary' : '', text: active ? 'Выбран' : 'Выбрать', onclick: function () { call('net.profiles.activate', { id: p.id }).then(function (s) { st = s; renderMode(); renderProfiles(); }).catch(fail); } }),
               el('button', { class: 'ghost', text: 'Проверить', onclick: function () { rb.toast('Проверяю ' + p.name + '…'); call('net.profiles.test', { id: p.id }).then(function (x) { const t = x.results[0]; rb.toast(t.ok ? p.name + ': ' + Math.round(t.ttfbMs) + ' мс' : p.name + ': ' + t.error, t.ok ? 'ok' : 'bad'); renderProfiles(); }).catch(fail); } }),
               el('button', { class: 'ghost', text: 'URI', title: 'Скопировать ссылку (содержит секрет)', onclick: function () { call('net.profiles.uri', { id: p.id }).then(function (x) { return call('clipboard.copy', { text: x.uri }); }).then(function () { rb.toast('Ссылка скопирована', 'ok'); }).catch(fail); } }),
-              el('button', { class: 'ghost danger', text: 'Удалить', onclick: function () { call('net.profiles.remove', { id: p.id }).then(renderProfiles).catch(fail); } })])]);
+              el('button', { class: 'ghost danger', text: 'Удалить', onclick: sure('Удалить профиль «' + p.name + '»? Его ссылку придётся добавлять заново.', function () { call('net.profiles.remove', { id: p.id }).then(renderProfiles).catch(fail); }) })])]);
         });
         profBox.replaceChildren(
           rows.length ? el('table', null, [el('tbody', null, rows)]) : el('div', { class: 'empty', text: 'Профилей нет. Добавьте ссылку или подписку ниже.' }),
@@ -531,7 +548,7 @@
             el('td', { style: 'width:300px;text-align:right' }, [
               el('button', { class: active ? 'primary' : '', text: active ? 'Выбрана' : 'Выбрать', disabled: !s.valid, onclick: function () { call('net.zapret.select', { id: s.id }).then(refresh).catch(fail); } }),
               el('button', { class: 'ghost', text: user ? 'Изменить' : 'В редактор', onclick: function () { editId = user ? s.id : ''; name.value = user ? s.name : s.name + ' (копия)'; args.value = s.args.join('\n'); showIssues(s); args.scrollIntoView({ block: 'center' }); } }),
-              user ? el('button', { class: 'ghost danger', text: 'Удалить', onclick: function () { call('net.zapret.remove', { id: s.id }).then(renderZapret).catch(fail); } }) : null])]);
+              user ? el('button', { class: 'ghost danger', text: 'Удалить', onclick: sure('Удалить стратегию «' + s.name + '»?', function () { call('net.zapret.remove', { id: s.id }).then(renderZapret).catch(fail); }) }) : null])]);
         };
         const evalBox = el('div');
         rb.on('net.eval', function (e) {

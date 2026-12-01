@@ -197,7 +197,7 @@ await s.test('UI5b', 'about:settings: «Тема» и «Акцентный цв�
   const base = await cfg();
   const id = await b.open('about:settings');
   const sess = await b.page('settings.html', 20000);
-  const row = (p) => `[...document.querySelectorAll('tr')].find((r) => r.textContent.includes('${p}')).querySelector('input,select')`;
+  const row = (p) => `document.querySelector('tr[data-path="${p}"]')?.querySelector('input,select')`;
   await waitFor(() => b.evalIn(sess, `!!document.querySelector('tr') && !!${row('ui.accent')}`), 10000, 200, 'settings rows');
   await b.evalIn(sess, 'window.__same = 1');
   const fire = async (p, v, ev) => { await b.evalIn(sess, `(()=>{const e=${row(p)}; e.value=${JSON.stringify(v)}; e.dispatchEvent(new Event('${ev}'));})()`); await sleep(500); };
@@ -221,6 +221,46 @@ await s.test('UI5b', 'about:settings: «Тема» и «Акцентный цв�
   await b.ipc('tabs.close', { id });
   await setCfg(base);
   return { ...out, акцент: shell.accent };
+});
+
+await s.test('UI5c', 'Разбор интерфейса: нет слова «null», ключи настроек не на виду, минуты вместо секунд, удаление спрашивает, страница ошибки объясняет', async () => {
+  const out = {};
+  const visit = async (p) => { const id = await b.open('rb://app/' + p + '.html'); const sess = await b.page(p + '.html', 20000); await sleep(1500); return { id, sess }; };
+  for (const p of ['proxyhead', 'mediagallery', 'resources', 'home']) {
+    const { id, sess } = await visit(p);
+    const text = await b.evalIn(sess, 'document.body.innerText');
+    assert(!/(^|\n)\s*(null|undefined)\s*(\n|$)/.test(text), p + ' shows a bare null');
+    assert(!/private bytes|commit|давление: normal|\bdirect\b/.test(text), p + ' shows an internal term: ' + (text.match(/private bytes|commit|давление: normal|\bdirect\b/) || [])[0]);
+    await b.ipc('tabs.close', { id });
+  }
+  out.null_и_термины = 'нет на 4 страницах';
+  let v = await visit('settings');
+  const field = (p) => `document.querySelector('tr[data-path="${p}"] input')`;
+  assert(!/\bui\.accent\b|mem\.freeze_after_sec/.test(await b.evalIn(v.sess, 'document.body.innerText')), 'setting keys are visible');
+  const before = (await b.ipc('settings.dump'))['mem.freeze_after_sec'].value;
+  assert(Number(await b.evalIn(v.sess, field('mem.freeze_after_sec') + '.value')) === before / 60, 'not shown in minutes');
+  await b.evalIn(v.sess, `(()=>{const e=${field('mem.freeze_after_sec')}; e.value='3'; e.dispatchEvent(new Event('change'));})()`);
+  await sleep(400);
+  assert((await b.ipc('settings.dump'))['mem.freeze_after_sec'].value === 180, 'minutes were not saved as seconds');
+  await b.setting('mem.freeze_after_sec', before);
+  assert(await b.evalIn(v.sess, `[...document.querySelectorAll('tr[data-path] input, tr[data-path] select')].every((e) => e.getAttribute('aria-label'))`), 'a setting control has no accessible name');
+  await b.ipc('tabs.close', { id: v.id });
+  out.настройки = `${before} с показаны как ${before / 60} мин`;
+  v = await visit('history');
+  await b.evalIn(v.sess, `window.__asked = []; window.confirm = (q) => { window.__asked.push(q); return false; }; [...document.querySelectorAll('button')].find((x) => x.textContent === 'Очистить всю').click()`);
+  const asked = await b.evalIn(v.sess, 'window.__asked');
+  assert(asked.length === 1 && /всю историю/.test(asked[0]), 'clearing history did not ask: ' + JSON.stringify(asked));
+  await b.ipc('tabs.close', { id: v.id });
+  out.очистка_истории = asked[0];
+  const id = await b.open('http://no-such-host.invalid/');
+  const err = await waitFor(async () => (await b.targets()).find((t) => t.url.startsWith('data:text/html')), 15000, 300, 'error page');
+  const es = (await b.send('Target.attachToTarget', { targetId: err.targetId, flatten: true })).sessionId;
+  const page = await b.evalIn(es, `({why: document.querySelector('.why').innerText, buttons: [...document.querySelectorAll('a.btn')].map((a) => a.innerText)})`);
+  assert(/не найден/.test(page.why) && page.buttons.join() === 'Повторить,Настройки сети', 'error page: ' + JSON.stringify(page));
+  await b.evalIn(es, `document.querySelectorAll('a.btn')[1].click()`, false);
+  await b.page('proxyhead.html', 10000);
+  await b.ipc('tabs.close', { id });
+  return { ...out, ошибка: page.why.slice(0, 60) + '…', кнопки: page.buttons.join(' / ') };
 });
 
 await s.test('UI6','Шесть встроенных шаблонов — конфигурации одного движка; применяются на лету', async () => {

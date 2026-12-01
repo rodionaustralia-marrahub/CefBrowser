@@ -54,15 +54,34 @@ std::string ErrorPage(const std::string& url, int code, const std::string& text)
     }
     return o;
   };
+  // What happened, in the user's words; the Chromium code stays as small print for bug reports.
+  const char* why = "Соединение с сайтом установить не удалось.";
+  if (code == -105 || code == -137)
+    why = "Сайт с таким именем не найден. Проверьте, нет ли опечатки в адресе. Если адрес верный, имя не выдаёт ваш DNS: "
+          "так бывает и когда сайт заблокирован.";
+  else if (code == -106)
+    why = "Нет подключения к интернету. Проверьте Wi-Fi или кабель.";
+  else if (code == -130 || code == -115 || code == -120 || code == -336)
+    why = "Прокси не отвечает. Браузер не переходит на прямое соединение сам: проверьте профиль прокси или смените режим.";
+  else if (code <= -200 && code > -300)
+    why = "Не удалось проверить сертификат сайта, поэтому соединение не установлено: оно было бы небезопасным.";
+  else if (code == -7 || code == -100 || code == -101 || code == -102 || code == -104 || code == -109 || code == -118)
+    why = "Сервер не ответил или соединение оборвалось. Так бывает, когда сайт не работает или соединение с ним блокируется по пути.";
   std::string html =
       "<!doctype html><meta charset=utf-8><title>Страница недоступна</title>"
-      "<style>body{font:15px 'Segoe UI',sans-serif;background:#181a1f;color:#d7dae0;display:grid;place-items:center;height:100vh;margin:0}"
-      "main{max-width:560px;padding:32px}h1{font-size:22px;margin:0 0 12px}code{color:#8fb4ff;word-break:break-all}"
-      "p{line-height:1.5;color:#a3a8b4}a{color:#8fb4ff}</style><main><h1>Не удалось открыть страницу</h1><p><code>" +
-      esc(url) + "</code></p><p>" + esc(text) + " (" + std::to_string(code) +
-      ")</p><p><a href=\"" + esc(url) +
-      "\">Повторить</a></p><p>Сеть и обход ограничений настраиваются на странице <b>about:proxyhead</b>. "
-      "Автоматического перехода на другой режим нет: режим меняете только вы.</p></main>";
+      "<style>:root{color-scheme:dark light;--bg:#181a1f;--fg:#d7dae0;--mut:#a3a8b4;--acc:#8fb4ff;--line:#353e4b}"
+      "@media(prefers-color-scheme:light){:root{--bg:#f7f9fc;--fg:#202b3b;--mut:#667789;--acc:#245ab7;--line:#dce3eb}}"
+      "body{font:15px 'Segoe UI',sans-serif;background:var(--bg);color:var(--fg);display:grid;place-items:center;height:100vh;margin:0}"
+      "main{max-width:560px;padding:32px}h1{font-size:22px;margin:0 0 12px}code{color:var(--acc);word-break:break-all}"
+      "p{line-height:1.5;color:var(--mut)}.why{color:var(--fg)}small{color:var(--mut)}"
+      "a.btn{display:inline-block;margin:4px 8px 4px 0;padding:8px 16px;border:1px solid var(--line);border-radius:8px;color:var(--fg);text-decoration:none}"
+      "a.btn:first-child{background:var(--acc);border-color:var(--acc);color:var(--bg)}a.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}"
+      "</style><main><h1>Не удалось открыть страницу</h1><p><code>" +
+      esc(url) + "</code></p><p class=why>" + why + "</p><p><a class=btn href=\"" + esc(url) +
+      "\">Повторить</a><a class=btn href=\"rb://app/proxyhead.html\">Настройки сети</a></p>"
+      "<p>На странице настроек сети выбираются прокси, обход блокировок и DNS. "
+      "Сам браузер режим не переключает: это делаете только вы.</p><p><small>" +
+      esc(text) + " (" + std::to_string(code) + ")</small></p></main>";
   return "data:text/html;charset=utf-8;base64," + rb::Base64Encode(html);
 }
 
@@ -269,7 +288,10 @@ class TabClient : public CefClient,
     std::string url = request->GetURL().ToString();
     if (IsInternalUrl(url)) {
       // Web content may not navigate into the browser's own pages; only the address bar / UI may.
-      bool from_internal = t && IsInternalUrl(t->url);
+      // One exception: the "network settings" button of our own error page (generated here, shown only after a
+      // failed load; web content cannot navigate the top frame to a data: URL itself).
+      bool from_internal = t && (IsInternalUrl(t->url) || (url == "rb://app/proxyhead.html" && !t->failed_url.empty() &&
+                                                         rb::StartsWith(frame->GetURL().ToString(), "data:text/html")));
       if (!frame->IsMain() || !t || t->priv || !(t->allow_internal_nav || from_internal)) return true;
     }
     if (t && frame->IsMain()) t->allow_internal_nav = false;
