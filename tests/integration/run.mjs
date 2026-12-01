@@ -832,12 +832,12 @@ async function update() {
   fs.writeFileSync(path.join(dir, 'pkg', 'ui', marker), 'installed by the signed update test');
   execFileSync('tar', ['-a', '-cf', path.join(dir, 'pkg.zip'), '-C', path.join(dir, 'pkg'), 'ui']);
   const zip = fs.readFileSync(path.join(dir, 'pkg.zip'));
-  const manifest = { product: 'CefBrowser', version: '0.2.1', channel: 'stable', url: ORIGIN + '/update/pkg.zip', size: zip.length, sha256: sha(zip), notes: 'тестовое обновление', published: Math.floor(Date.now() / 1000) };
+  const manifest = { product: 'CefBrowser', version: '99.0.0', channel: 'stable', url: ORIGIN + '/update/pkg.zip', size: zip.length, sha256: sha(zip), notes: 'тестовое обновление', published: Math.floor(Date.now() / 1000) };
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(manifest));
   const sign = path.join(root, 'build', 'core', 'rb_sign.exe');
   execFileSync(sign, ['sign', path.join(root, 'keys', 'update_test.priv'), path.join(dir, 'manifest.json'), path.join(dir, 'envelope.json')]);
   const env = JSON.parse(fs.readFileSync(path.join(dir, 'envelope.json'), 'utf8'));
-  fs.writeFileSync(path.join(dir, 'tampered.json'), JSON.stringify({ ...env, manifest: env.manifest.replace('0.2.1', '0.2.2') }));
+  fs.writeFileSync(path.join(dir, 'tampered.json'), JSON.stringify({ ...env, manifest: env.manifest.replace('99.0.0', '99.0.1') }));
   execFileSync(sign, ['genkey', path.join(dir, 'other.priv'), path.join(dir, 'other.pub')]);
   execFileSync(sign, ['sign', path.join(dir, 'other.priv'), path.join(dir, 'manifest.json'), path.join(dir, 'wrongkey.json')]);
   const old = { ...manifest, version: '0.0.9' };
@@ -872,10 +872,10 @@ async function update() {
   });
   await s.test('U4', 'Корректный манифест: пакет скачан, SHA-256 проверен, обновление подготовлено', async () => {
     const r = await check('envelope.json');
-    assert(r.available && r.manifest.version === '0.2.1', JSON.stringify(r));
+    assert(r.available && r.manifest.version === '99.0.0', JSON.stringify(r));
     const d = await b.ipc('update.download');
-    assert(d.staged === '0.2.1', JSON.stringify(d));
-    assert((await b.ipc('update.state')).pending === '0.2.1', 'not pending');
+    assert(d.staged === '99.0.0', JSON.stringify(d));
+    assert((await b.ipc('update.state')).pending === '99.0.0', 'not pending');
   });
   await s.test('U5', 'Подменённый пакет (другой SHA-256) не устанавливается', async () => {
     await b.stop();

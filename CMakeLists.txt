@@ -8,7 +8,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _CRT_SECURE_NO_WARNINGS)
 add_compile_options(/utf-8 /W3 /EHsc)
 
-set(RB_VERSION "0.2.0")
+set(RB_VERSION "0.3.0")
 
 # --- third party: SQLite amalgamation (public domain), nlohmann/json (MIT, header only)
 add_library(sqlite3 STATIC third_party/sqlite/sqlite3.c)

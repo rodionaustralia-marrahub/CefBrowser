@@ -302,6 +302,45 @@ await s.test('UI7', 'Данные компонентов настоящие: п�
   return { показано: text.split('\n').map((l) => l.slice(0, 110)), память_по_Windows_МБ: real, статус_проверки_DPI: net.verify.dpi };
 });
 
+await s.test('UI7b', 'Сетевой центр: панель открывается командой, показывает настоящее состояние, DNS переключается, обход DPI без подтверждения не включается', async () => {
+  const sw = (id) => `[data-item="network"] [data-mod="${id}"] .switch`;
+  const checked = (id) => sh(`document.querySelector(${JSON.stringify(sw(id))}).getAttribute('aria-checked')`);
+  const click = (sel) => sh(`document.querySelector(${JSON.stringify(sel)}).click()`);
+  await b.ipc('cmd.run', { name: 'network-center' });
+  await waitFor(() => has(sw('dns')), 5000, 100, 'network panel');
+  const panel = await rect('[data-item="network"]'), before = await b.ipc('net.state');
+  assert(Math.abs(panel.w - 340) < 20, 'panel width ' + panel.w);
+  assert(before.mode === 'direct', 'test expects direct mode, got ' + before.mode);
+  assert(await checked('proxy') === 'false' && await checked('dpi') === 'false', 'traffic switches disagree with direct mode');
+  assert(await checked('dns') === String(before.dns.mode === 'doh'), 'DNS switch disagrees with net.state');
+  // DNS: a real setting change and back.
+  const flipped = before.dns.mode === 'doh' ? 'system' : 'doh';
+  await click(sw('dns'));
+  await waitFor(async () => (await b.ipc('net.state')).dns.mode === flipped, 5000, 150, 'DNS mode ' + flipped);
+  await waitFor(async () => await checked('dns') === String(flipped === 'doh'), 5000, 150, 'DNS switch follows');
+  const text = await sh('document.querySelector(\'[data-item="network"]\').innerText');
+  shot('06b-network-center');
+  await click(sw('dns'));
+  await waitFor(async () => (await b.ipc('net.state')).dns.mode === before.dns.mode, 5000, 150, 'DNS restored');
+  // Proxy without a profile explains itself and changes nothing.
+  await click(sw('proxy'));
+  await sleep(400);
+  // DPI asks first. The test never confirms: the driver is not loaded here.
+  await click(sw('dpi'));
+  await waitFor(() => sh('document.getElementById("shell-dialog").open'), 3000, 100, 'DPI confirmation');
+  const ask = await sh('document.getElementById("shell-dialog").innerText');
+  assert(/WinDivert/.test(ask) && /прав\S* администратора/.test(ask), 'confirmation does not name the driver and admin rights: ' + ask);
+  await sh('[...document.querySelectorAll("#shell-dialog button")].find((x) => x.textContent === "Отмена").click()');
+  await sleep(300);
+  const after = await b.ipc('net.state');
+  assert(after.mode === 'direct' && !after.dpiRunning && !after.helperConnected, 'mode changed without confirmation: ' + after.mode);
+  await b.ipc('cmd.run', { name: 'network-center' });
+  await waitFor(async () => !(await has('[data-item="network"]')), 5000, 100, 'panel closes');
+  await b.ipc('ui.config.reset');
+  await sleep(400);
+  return { ширина: panel.w, текст: text.replace(/\s+/g, ' ').slice(0, 260), подтверждение_DPI: ask.replace(/\s+/g, ' ').slice(0, 160) };
+});
+
 let ids = [];
 await s.test('UI8', 'Window Manager: Single/Split/Grid/Dwindle/Master на настоящих CefBrowserView; живые страницы; обмен, фокус, размер', async () => {
   for (const p of ['/page/1', '/page/2', '/page/3']) await b.open('http://127.0.0.1:8765' + p);

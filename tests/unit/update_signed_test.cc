@@ -60,7 +60,8 @@ TEST(update_manifest_exact_bytes_and_versions) {
   const auto envelope = Envelope(pair, source);
   std::string error;
   Manifest manifest;
-  CHECK(ParseAndVerify(envelope, pair.public_key, &manifest, &error));
+  // Explicit current version: the fixture must not depend on the application's own version number.
+  CHECK(ParseAndVerify(envelope, pair.public_key, &manifest, &error, {"0.2.0", false}));
   CHECK(error.empty());
   CHECK_EQ(manifest.version, "0.2.1");
   CHECK_EQ(manifest.notes, "fixture");
@@ -122,7 +123,7 @@ TEST(update_package_verification_staging_and_clearing) {
   input["sha256"] = rb::Sha256Hex(empty_zip);
   Manifest manifest;
   std::string error;
-  CHECK(ParseAndVerify(Envelope(pair, input.dump()), pair.public_key, &manifest, &error));
+  CHECK(ParseAndVerify(Envelope(pair, input.dump()), pair.public_key, &manifest, &error, {"0.2.0", false}));
   CHECK(!ReadPending(staging, &error) && error.empty());
   CHECK(ClearPending(staging, &error));
   CHECK(!VerifyPackage(zip, manifest, &error));

@@ -446,6 +446,7 @@ const std::vector<Component>& Components() {
       {"wm-mode", "Режим окон", false, false, false, false},
       {"status", "Статус", false, true, false, false},
       {"monitor", "Монитор ресурсов", false, false, true, false},
+      {"network", "Сетевой центр", false, false, true, false},
       {"tablist", "Список вкладок", false, false, true, false},
       {"bookmarks-panel", "Панель закладок", false, false, true, false},
       {"history-panel", "Панель истории", false, false, true, false},

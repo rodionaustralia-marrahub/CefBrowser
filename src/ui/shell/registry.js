@@ -337,6 +337,85 @@
   listPanel('history-panel', 'История', null, 'history.query', { limit: 100 });
   listPanel('downloads-panel', 'Загрузки', 'downloads', 'downloads.list');
 
+  // Network center: one switch per network module the browser really has. The backend runs one traffic mode at a
+  // time, so proxy and DPI replace each other, and DPI (privileged helper + driver) never starts without a confirmation.
+  simple('network', 'Сетевой центр', function () {
+    return el('div', { class: 'panel-content control netc' }, [el('p', { text: none })]);
+  }, function (node) {
+    const STATUS = { up: ['Работает', 'ok'], starting: ['Запускается', 'warn'], degraded: ['Нестабильно', 'warn'], down: ['Нет связи', 'bad'], error: ['Ошибка', 'bad'] };
+    let st = null, profiles = [], version = 0, disposed = false;
+    function fail(e) { shell.hint(e.message || String(e)); load(); }
+    function setMode(mode) { rb.call('net.setMode', { mode: mode }).then(function (r) { show(r.state); }).catch(fail); }
+    function setDns(mode) {
+      return rb.call('settings.set', { path: 'net.dns.mode', value: mode }).then(function () { setTimeout(load, 150); }).catch(fail);
+    }
+    function askDpi() {
+      shell.dialog('Включить обход DPI?', el('div', { class: 'netc-ask' }, [
+        el('p', { text: st.notes.dpi }),
+        el('p', { text: 'Запустится помощник с правами администратора и драйвер WinDivert. Состояние проверки: ' + st.verify.dpi + '.' }),
+        el('div', { class: 'row' }, [
+          el('button', { class: 'primary', text: 'Включить', onclick: function () { shell.closeDialog(); setMode('dpi'); } }),
+          el('button', { text: 'Отмена', onclick: shell.closeDialog }),
+        ]),
+      ]));
+    }
+    function card(id, title, sub, on, toggle, note) {
+      const state = !on ? ['Выключен', ''] : id === 'dns' ? ['Включён', 'ok'] : STATUS[st.status] || [st.status, 'warn'];
+      return el('section', { dataset: { mod: id } }, [
+        el('div', { class: 'head' }, [
+          el('div', null, [el('h3', { text: title }), el('div', { class: 'sub', text: sub })]),
+          el('span', { class: 'sub ' + state[1], text: state[0] }),
+          el('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': title, disabled: !!st.evaluating, onclick: toggle }),
+        ]),
+        el('details', null, [el('summary', { text: 'Подробнее' }), el('p', { text: note })]),
+      ]);
+    }
+    function show(state) {
+      if (disposed) return;
+      st = state;
+      const proxy = st.mode === 'proxy', dpi = st.mode === 'dpi', doh = st.dns.mode === 'doh';
+      const profile = profiles.find(function (p) { return p.id === st.activeProfile; });
+      const open = Array.from(node.querySelectorAll('details[open]')).map(function (d) { return d.parentNode.dataset.mod; });
+      node.replaceChildren(
+        el('h2', { text: 'Сетевой центр' }),
+        el('section', null, [
+          el('div', { class: 'head' }, [el('i', { class: 'dot ' + (proxy || dpi || doh ? 'ok' : '') }),
+            el('div', null, [el('h3', { text: 'Активно модулей' })]), el('span', { class: 'sub', text: (proxy || dpi ? 1 : 0) + (doh ? 1 : 0) + '/3' })]),
+          el('p', { text: 'Маршрут: ' + (proxy ? 'через прокси' : dpi ? 'напрямую, с обходом DPI' : 'напрямую') + ' · DNS: ' + (st.dns.label || none) }),
+          st.message ? el('p', { class: 'warn', text: st.message }) : null,
+          el('p', { text: 'Прокси и обход DPI заменяют друг друга: одновременно работает один режим.' }),
+        ]),
+        card('proxy', 'Прокси', profile ? profile.name + ' · ' + profile.protocol : 'Профиль не выбран', proxy, function () {
+          if (proxy) setMode('direct');
+          else if (!profile) shell.hint('Сначала выберите профиль прокси в настройках сети');
+          else setMode('proxy');
+        }, st.notes.proxy + ' Проверка: ' + st.verify.proxy + '.'),
+        card('dpi', 'Обход DPI', 'Zapret2 · ' + (st.dpiRunning ? 'winws2 работает' : 'winws2 остановлен'), dpi, function () {
+          if (dpi) setMode('direct'); else askDpi();
+        }, st.notes.dpi + ' Проверка: ' + st.verify.dpi + '.'),
+        card('dns', 'Защищённый DNS', doh ? st.dns.label || 'DoH' : 'Системный DNS', doh, function () { setDns(doh ? 'system' : 'doh'); }, st.notes.dns),
+        el('p', { text: st.notes.vpn }),
+        el('div', { class: 'row' }, [
+          el('button', { text: 'Отключить всё', disabled: !(proxy || dpi || doh), dataset: { act: 'all-off' }, onclick: function () {
+            (doh ? setDns('system') : Promise.resolve()).then(function () { if (proxy || dpi) setMode('direct'); });
+          } }),
+          el('button', { class: 'ghost', text: 'Все настройки', onclick: function () { shell.run('proxyhead'); } }),
+        ]));
+      open.forEach(function (id) { node.querySelector('[data-mod="' + id + '"] details').open = true; });
+    }
+    function load() {
+      const token = ++version;
+      Promise.all([rb.call('net.state'), rb.call('net.profiles.list').catch(function () { return { items: [] }; })]).then(function (r) {
+        if (token !== version) return;
+        profiles = r[1].items;
+        show(r[0]);
+      }).catch(function () { if (token === version) node.replaceChildren(el('p', { text: none })); });
+    }
+    const off = rb.on('net', show);
+    load();
+    return function () { disposed = true; off(); };
+  }, { panel: true });
+
   ['separator', 'spacer', 'flex'].forEach(function (id, i) {
     simple(id, ['Разделитель', 'Промежуток', 'Свободное место'][i], function () {
       return el('span', { class: 'layout-item ' + id, 'aria-hidden': 'true' });

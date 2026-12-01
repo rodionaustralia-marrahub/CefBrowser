@@ -223,6 +223,18 @@
   rb.on('command', function (c) {
     if (c.name === 'customize-ui') shell.customize.enter();
     if (c.name === 'tab-search') shell.tabs.search();
+    if (c.name === 'network-center' && !shell.customize.active()) {
+      // Toggles the panel through the layout config, so it is saved, resizable and movable like any other panel.
+      const config = JSON.parse(JSON.stringify(current));
+      const placed = shell.layout.edges.some(function (zone) {
+        const kept = config.zones[zone].filter(function (entry) { return entry.component !== 'network'; });
+        const found = kept.length !== config.zones[zone].length;
+        config.zones[zone] = kept;
+        return found;
+      });
+      if (!placed) config.zones.right.push({ id: 'network', kind: 'panel', component: 'network', size: 340, autohide: false });
+      send('ui.config.set', { config: config });
+    }
     if (c.name === 'find') shell.attention.find();
   });
   let configEvents = 0;

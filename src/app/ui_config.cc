@@ -57,7 +57,7 @@ const std::vector<CommandInfo>& Commands() {
       {"print", "Печать"}, {"zoom-in", "Крупнее"}, {"zoom-out", "Мельче"}, {"zoom-reset", "Обычный масштаб"},
       {"fullscreen", "Полный экран"}, {"devtools", "Инструменты разработчика"}, {"history", "История"}, {"downloads", "Загрузки"},
       {"bookmark", "Добавить в закладки"}, {"bookmarks", "Закладки"}, {"settings", "Настройки"}, {"resources", "Центр ресурсов"},
-      {"mediagallery", "Медиагалерея"}, {"proxyhead", "ProxyHead"}, {"about", "О браузере"}, {"tab-search", "Поиск по вкладкам"},
+      {"mediagallery", "Медиагалерея"}, {"proxyhead", "ProxyHead"}, {"network-center", "Сетевой центр"},{"about", "О браузере"}, {"tab-search", "Поиск по вкладкам"},
       {"customize-ui", "Настроить интерфейс"}, {"ui-reset", "Стандартный интерфейс"},
       {"wm-single", "Окна: одна страница"}, {"wm-split", "Окна: две рядом"}, {"wm-grid", "Окна: сетка"},
       {"wm-dwindle", "Окна: спираль"}, {"wm-master", "Окна: главная и стопка"}, {"pane-next", "Следующая область"},

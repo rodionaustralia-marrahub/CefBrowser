@@ -87,6 +87,23 @@ html, body.shell { overflow: hidden; user-select: none; }
 .panel-content { min-width: 0; width: 100%; overflow: auto; }
 .monitor { display: grid; gap: var(--pad); align-content: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
 .monitor .metric { justify-content: start; padding: 0 8px; }
+.netc { display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+.netc :is(h2, h3, p) { margin: 0; }
+.netc h2 { font-size: 14px; }
+.netc h3 { font-size: 13px; }
+.netc section { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); }
+.netc .head { display: flex; align-items: center; gap: 8px; }
+.netc .head > div { flex: 1; min-width: 0; }
+.netc :is(p, summary) { color: var(--fg3); font-size: 12px; overflow-wrap: anywhere; }
+.netc summary { cursor: pointer; }
+.netc .ok { color: var(--ok); }
+.netc .warn { color: var(--warn); }
+.netc .bad { color: var(--bad); }
+.netc-ask { display: grid; gap: 8px; max-width: 460px; }
+.shell .switch { width: 40px; height: 22px; min-height: 0; padding: 3px; flex: none; border: 0; border-radius: 11px; background: var(--fg3); }
+.switch::after { content: ""; display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--bg); transition: transform var(--ui-motion); }
+.shell .switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(18px); }
 .listing .list, .search-results { display: grid; align-content: start; gap: 3px; }
 .listing button, .search-results button { text-align: left; overflow: hidden; text-overflow: ellipsis; }
 .listing .list { padding-top: var(--pad); }

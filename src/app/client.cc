@@ -521,7 +521,7 @@ bool RunCommand(const std::string& c) {
   if (c == "proxyhead") return open("rb://app/proxyhead.html");
   if (c == "about") return open("rb://app/about.html");
   if (c == "home") { if (t) tabs.Navigate(t->id, core->settings().Get<std::string>("ui.homepage")); return true; }
-  if (c == "customize-ui" || c == "tab-search") { core->Emit("command", {{"name", c}}); return true; }
+  if (c == "customize-ui" || c == "tab-search" || c == "network-center") { core->Emit("command", {{"name", c}}); return true; }
   if (c == "ui-reset") { core->ui()->Reset(); return true; }
   if (rb::StartsWith(c, "wm-")) { tabs.SetWm({{"mode", c.substr(3)}}); return true; }
   if (c == "pane-next" || c == "pane-prev") {

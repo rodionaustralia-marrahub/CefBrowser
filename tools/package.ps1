@@ -2,7 +2,7 @@
 #   dist\CefBrowser-<version>-win64\  +  .zip  +  SHA256SUMS.txt
 # Reproducible inputs: tools\fetch-deps.ps1 (pinned hashes) -> tools\build.ps1 -> this script.
 # -Release: the build carries the production update key (tools\build.ps1 -Release).
-param([string]$Version = '0.2.0', [switch]$Release)
+param([string]$Version = '0.3.0', [switch]$Release)
 $ErrorActionPreference = 'Stop'
 # Windows' own bsdtar: Git's GNU tar (first in PATH on CI runners) cannot read or write zip.
 Set-Alias tar "$env:SystemRoot\System32\tar.exe"

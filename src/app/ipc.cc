@@ -274,6 +274,7 @@ void Ipc::RegisterCore() {
       {"Загрузки\tCtrl+J", run("downloads")},
       {"Медиагалерея кэша", run("mediagallery")},
       {},
+      {"Сетевой центр (панель)", run("network-center")},
       {"ProxyHead — сеть", run("proxyhead")},
       {"Центр ресурсов\tShift+Esc", run("resources")},
       {},

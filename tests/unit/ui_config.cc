@@ -72,7 +72,7 @@ TEST(ui_config_builtin_templates) {
 }
 
 TEST(ui_config_component_registry) {
-  CHECK_EQ(Components().size(), 33u);
+  CHECK_EQ(Components().size(), 34u);
   std::set<std::string_view> ids;
   for (const auto& component : Components()) {
     CHECK(ids.insert(component.id).second);
